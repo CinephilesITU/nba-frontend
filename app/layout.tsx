@@ -2,14 +2,16 @@ import type React from "react"
 import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
+import { Toaster } from "sonner"
+import { SiteHeader } from "@/components/site-header"
 import "./globals.css"
 
 const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" })
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" })
 
 export const metadata: Metadata = {
-  title: "NBA Stats Hub - 2023-24 Sezon İstatistikleri",
-  description: "NBA oyuncu ve takım istatistikleri, playoff verileri ve performans analizleri",
+  title: "NBA Stats Hub - Live Stats & Analytics",
+  description: "Complete NBA statistics, player & team analytics, standings, schedules, and performance insights",
   generator: "v0.app",
 }
 
@@ -19,9 +21,11 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="tr" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body className={`${geistSans.className} font-sans antialiased`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
+      <body className={`${geistSans.className} font-sans antialiased min-h-screen bg-background`}>
+        <SiteHeader />
         {children}
+        <Toaster position="top-right" richColors />
         <Analytics />
       </body>
     </html>

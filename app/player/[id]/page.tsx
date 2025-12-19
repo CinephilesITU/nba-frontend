@@ -1,289 +1,271 @@
-import { PlayerComparisonChart } from "@/components/player-comparison-chart"
-import { PlayerRadarChart } from "@/components/player-radar-chart"
-import { Navigation } from "@/components/navigation"
+"use client"
+
+import { use } from "react"
+import { usePlayer } from "@/lib/api/hooks"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Card } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { getPlayerById } from "@/lib/data-service"
-import { Activity, ArrowLeft, TrendingUp } from "lucide-react"
+import { User, Activity, TrendingUp, Target } from "lucide-react"
 import Link from "next/link"
+import Image from "next/image"
+import { Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer } from 'recharts'
 
-export default async function PlayerPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const playerId = Number(id)
-  const player = getPlayerById(playerId)
+export default function PlayerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params)
+  const playerId = parseInt(id)
 
-  if (!player) {
+  // Try to fetch player data - first without location/season filters for basic info
+  const { data: basicData, isLoading: basicLoading, error: basicError } = usePlayer(playerId, { season: 'REGULAR' })
+  const { data: homeData, isLoading: homeLoading } = usePlayer(playerId, { location: 'HOME', season: 'REGULAR' })
+  const { data: awayData, isLoading: awayLoading } = usePlayer(playerId, { location: 'AWAY', season: 'REGULAR' })
+  const { data: playoffData, isLoading: playoffLoading } = usePlayer(playerId, { season: 'PLAYOFF' })
+
+  // Use basic data if home data doesn't have player info
+  const player = homeData?.data?.player || basicData?.data?.player
+  const homeStats = homeData?.data?.player?.stats
+  const awayStats = awayData?.data?.player?.stats
+  const playoffStats = playoffData?.data?.player?.stats
+  const regularStats = basicData?.data?.player?.stats
+
+  const isLoading = basicLoading && homeLoading && awayLoading && playoffLoading
+
+  if (isLoading) {
     return (
-      <main className="min-h-screen">
-        <Navigation />
-        <div className="container mx-auto px-4 py-20 text-center">
-          <h1 className="text-4xl font-bold mb-4">Player Not Found</h1>
-          <Link href="/" className="text-primary hover:underline">
-            Return to Home
-          </Link>
+      <div className="container py-10">
+        <div className="animate-pulse space-y-8">
+          <div className="h-48 bg-muted rounded" />
+          <div className="grid gap-4 md:grid-cols-3">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="h-32 bg-muted rounded" />
+            ))}
+          </div>
         </div>
-      </main>
+      </div>
     )
   }
 
-  const regularStats = player.regularSeason
-  const playoffStats = player.playoffs
-  const efficiencyScore = regularStats
-    ? (regularStats.pts + regularStats.ast + regularStats.reb).toFixed(1)
-    : "-"
-
-  const seasonComparisonData = [
-    {
-      category: "Points",
-      regular: regularStats?.pts ?? 0,
-      playoffs: playoffStats?.pts ?? 0,
-    },
-    {
-      category: "Assists",
-      regular: regularStats?.ast ?? 0,
-      playoffs: playoffStats?.ast ?? 0,
-    },
-    {
-      category: "Rebounds",
-      regular: regularStats?.reb ?? 0,
-      playoffs: playoffStats?.reb ?? 0,
-    },
-  ]
-
-  const radarData = [
-    {
-      stat: "Points",
-      value: ((regularStats?.pts ?? 0) / 35) * 100,
-    },
-    {
-      stat: "Assists",
-      value: ((regularStats?.ast ?? 0) / 12) * 100,
-    },
-    {
-      stat: "Rebounds",
-      value: ((regularStats?.reb ?? 0) / 15) * 100,
-    },
-    {
-      stat: "Playoff Points",
-      value: ((playoffStats?.pts ?? 0) / 35) * 100,
-    },
-    {
-      stat: "Games Played",
-      value: ((regularStats?.gp ?? 0) / 82) * 100,
-    },
-  ]
+  if (!player || basicError) {
+    return (
+      <div className="container py-20 text-center">
+        <h1 className="text-2xl font-bold mb-4">Player not found</h1>
+        <p className="text-muted-foreground mb-4">
+          {basicError ? 'Error loading player data' : 'This player does not exist in the database'}
+        </p>
+        <Link href="/players" className="text-blue-600 hover:underline">
+          Back to Players
+        </Link>
+      </div>
+    )
+  }
 
   return (
-    <main className="min-h-screen">
-      <Navigation />
-
-      <div className="container mx-auto px-4 py-24">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-all duration-300 hover:gap-3 mb-8 animate-fade-in-up group"
-        >
-          <ArrowLeft className="w-5 h-5 group-hover:animate-pulse" />
-          <span className="font-medium">Back to Home</span>
-        </Link>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
-          <Card className="lg:col-span-1 p-8 animate-scale-in hover:shadow-2xl transition-all duration-300">
-            <div className="aspect-square rounded-lg overflow-hidden bg-muted mb-6 group">
-              <img
-                src={player.headshoturl || "/placeholder.svg"}
-                alt={player.playername}
-                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-              />
-            </div>
-            <div className="text-center">
-              <h1 className="text-3xl font-bold mb-2 animate-fade-in-up">{player.playername}</h1>
-              <p className="text-muted-foreground mb-4 animate-fade-in-up" style={{ animationDelay: "0.1s" }}>
-                {player.team?.teamname ?? "Unknown Team"}
-              </p>
-              <div className="flex gap-2 justify-center animate-fade-in-up" style={{ animationDelay: "0.2s" }}>
-                <Badge className="bg-primary/20 text-primary border-primary/30 hover:bg-primary/30 transition-colors">
-                  {player.position}
+    <div className="container py-10">
+      {/* Player Header */}
+      <div className="mb-8 flex flex-col md:flex-row items-center gap-6 rounded-lg border bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-700 p-8 text-white shadow-xl">
+        {player.headshotUrl ? (
+          <div className="relative h-40 w-40 flex-shrink-0">
+            <Image
+              src={player.headshotUrl}
+              alt={player.playerName}
+              fill
+              className="rounded-full object-cover border-4 border-white shadow-lg"
+            />
+          </div>
+        ) : (
+          <div className="flex h-40 w-40 items-center justify-center rounded-full bg-white/20 border-4 border-white shadow-lg">
+            <User className="h-20 w-20 text-white" />
+          </div>
+        )}
+        <div className="flex-1 text-center md:text-left">
+          <h1 className="mb-2 text-4xl font-bold text-white">{player.playerName}</h1>
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
+            <Badge variant="outline" className="text-base border-white text-white hover:bg-white/20">{player.position}</Badge>
+            {(homeStats?.teamName || regularStats?.teamName) && (
+              <Link href={`/team/${player.teamID}`}>
+                <Badge className="text-base cursor-pointer bg-white text-blue-700 hover:bg-white/90">
+                  {homeStats?.teamName || regularStats?.teamName}
                 </Badge>
-                <Badge variant="outline" className="hover:bg-muted transition-colors">
-                  #{player.playerid}
-                </Badge>
-              </div>
-            </div>
-          </Card>
-
-          <Card
-            className="lg:col-span-2 p-8 animate-fade-in-up hover:shadow-2xl transition-all duration-300"
-            style={{ animationDelay: "0.1s" }}
-          >
-            <h2 className="text-2xl font-bold mb-6">Season Overview</h2>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              <div
-                className="text-center p-4 rounded-lg bg-primary/10 border border-primary/30 hover:scale-110 hover:bg-primary/20 transition-all duration-300 cursor-pointer animate-scale-in"
-                style={{ animationDelay: "0.1s" }}
-              >
-                <div className="text-3xl font-bold text-primary mb-1">{regularStats?.pts?.toFixed(1) ?? "-"}</div>
-                <div className="text-sm text-muted-foreground">PPG</div>
-              </div>
-              <div
-                className="text-center p-4 rounded-lg bg-secondary/10 border border-secondary/30 hover:scale-110 hover:bg-secondary/20 transition-all duration-300 cursor-pointer animate-scale-in"
-                style={{ animationDelay: "0.2s" }}
-              >
-                <div className="text-3xl font-bold text-secondary mb-1">{regularStats?.ast?.toFixed(1) ?? "-"}</div>
-                <div className="text-sm text-muted-foreground">APG</div>
-              </div>
-              <div
-                className="text-center p-4 rounded-lg bg-accent/10 border border-accent/30 hover:scale-110 hover:bg-accent/20 transition-all duration-300 cursor-pointer animate-scale-in"
-                style={{ animationDelay: "0.3s" }}
-              >
-                <div className="text-3xl font-bold text-accent mb-1">{regularStats?.reb?.toFixed(1) ?? "-"}</div>
-                <div className="text-sm text-muted-foreground">RPG</div>
-              </div>
-              <div
-                className="text-center p-4 rounded-lg bg-muted border border-border hover:scale-110 hover:bg-muted/80 transition-all duration-300 cursor-pointer animate-scale-in"
-                style={{ animationDelay: "0.4s" }}
-              >
-                <div className="text-3xl font-bold mb-1 flex items-center justify-center gap-1">
-                  {efficiencyScore}
-                  <TrendingUp className="w-5 h-5 text-accent" />
-                </div>
-                <div className="text-sm text-muted-foreground">EFF Score</div>
-              </div>
-            </div>
-          </Card>
+              </Link>
+            )}
+          </div>
         </div>
+      </div>
 
-        <Tabs defaultValue="regular" className="animate-fade-in-up" style={{ animationDelay: "0.2s" }}>
-          <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 mb-8">
-            <TabsTrigger value="regular" className="transition-all duration-300">
-              Regular Season
-            </TabsTrigger>
-            <TabsTrigger value="playoffs" className="transition-all duration-300">
-              Playoffs
-            </TabsTrigger>
+      {/* Stats Overview */}
+      <div className="mb-8">
+        <h2 className="mb-4 text-2xl font-bold flex items-center gap-2">
+          <Activity className="h-6 w-6 text-blue-600" />
+          Season Statistics
+        </h2>
+
+        <Tabs defaultValue="regular">
+          <TabsList className="grid w-full grid-cols-3 max-w-md">
+            <TabsTrigger value="regular">Regular Season</TabsTrigger>
+            <TabsTrigger value="home">Home</TabsTrigger>
+            <TabsTrigger value="away">Away</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="regular" className="space-y-8">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <Card className="p-6 hover:shadow-2xl transition-all duration-300 animate-slide-in-left">
-                <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
-                  <Activity className="w-5 h-5 text-primary animate-pulse" />
-                  Core Metrics
-                </h3>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span className="text-muted-foreground">Games Played</span>
-                    <span className="font-bold">{regularStats?.gp ?? "-"}</span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span className="text-muted-foreground">Points</span>
-                    <span className="font-bold">{regularStats?.pts?.toFixed(1) ?? "-"}</span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span className="text-muted-foreground">Assists</span>
-                    <span className="font-bold">{regularStats?.ast?.toFixed(1) ?? "-"}</span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span className="text-muted-foreground">Rebounds</span>
-                    <span className="font-bold">{regularStats?.reb?.toFixed(1) ?? "-"}</span>
-                  </div>
-                </div>
-              </Card>
-
-              <Card className="p-6 hover:shadow-2xl transition-all duration-300 animate-slide-in-right">
-                <h3 className="text-xl font-bold mb-6">Team Impact</h3>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span className="text-muted-foreground">Team</span>
-                    <span className="font-bold">{player.team?.teamabbreviation ?? "-"}</span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span className="text-muted-foreground">Conference</span>
-                    <span className="font-bold">{player.team?.conferencename ?? "-"}</span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span className="text-muted-foreground">Position</span>
-                    <span className="font-bold">{player.position}</span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                    <span className="text-muted-foreground">Efficiency</span>
-                    <span className="font-bold text-accent">{efficiencyScore}</span>
-                  </div>
-                </div>
-              </Card>
-            </div>
-
-            <Card className="p-8 hover:shadow-2xl transition-all duration-300">
-              <h3 className="text-xl font-bold mb-6 text-center">Performance Radar</h3>
-              <PlayerRadarChart data={radarData} />
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="playoffs" className="space-y-8">
-            {playoffStats ? (
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                <Card className="p-6 hover:shadow-2xl transition-all duration-300 animate-slide-in-left">
-                  <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
-                    <Activity className="w-5 h-5 text-secondary animate-pulse" />
-                    Playoff Metrics
-                  </h3>
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                      <span className="text-muted-foreground">Games Played</span>
-                      <span className="font-bold">{playoffStats.gp}</span>
-                    </div>
-                    <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                      <span className="text-muted-foreground">Points</span>
-                      <span className="font-bold">{playoffStats.pts.toFixed(1)}</span>
-                    </div>
-                    <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                      <span className="text-muted-foreground">Assists</span>
-                      <span className="font-bold">{playoffStats.ast.toFixed(1)}</span>
-                    </div>
-                    <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                      <span className="text-muted-foreground">Rebounds</span>
-                      <span className="font-bold">{playoffStats.reb.toFixed(1)}</span>
-                    </div>
-                  </div>
-                </Card>
-
-                <Card className="p-6 hover:shadow-2xl transition-all duration-300 animate-slide-in-right">
-                  <h3 className="text-xl font-bold mb-6">Regular vs Playoff</h3>
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                      <span className="text-muted-foreground">Points Change</span>
-                      <span className="font-bold">
-                        {((playoffStats.pts ?? 0) - (regularStats?.pts ?? 0)).toFixed(1)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                      <span className="text-muted-foreground">Assists Change</span>
-                      <span className="font-bold">
-                        {((playoffStats.ast ?? 0) - (regularStats?.ast ?? 0)).toFixed(1)}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
-                      <span className="text-muted-foreground">Rebounds Change</span>
-                      <span className="font-bold">
-                        {((playoffStats.reb ?? 0) - (regularStats?.reb ?? 0)).toFixed(1)}
-                      </span>
-                    </div>
-                  </div>
-                </Card>
+          <TabsContent value="regular" className="mt-6">
+            {(regularStats || homeStats) ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <StatsCard title="Points" value={(regularStats?.PTS || homeStats?.PTS)?.toFixed(1)} icon={Target} color="blue" />
+                <StatsCard title="Rebounds" value={(regularStats?.REB || homeStats?.REB)?.toFixed(1)} icon={TrendingUp} color="green" />
+                <StatsCard title="Assists" value={(regularStats?.AST || homeStats?.AST)?.toFixed(1)} icon={Activity} color="purple" />
+                <StatsCard title="Efficiency" value={(regularStats?.efficiency || homeStats?.efficiency)?.toFixed(1)} icon={TrendingUp} color="orange" />
+                <StatsCard title="FG %" value={(regularStats?.FG_PCT || homeStats?.FG_PCT) ? `${((regularStats?.FG_PCT || homeStats?.FG_PCT)! * 100).toFixed(1)}%` : 'N/A'} />
+                <StatsCard title="3P %" value={(regularStats?.FG3_PCT || homeStats?.FG3_PCT) ? `${((regularStats?.FG3_PCT || homeStats?.FG3_PCT)! * 100).toFixed(1)}%` : 'N/A'} />
+                <StatsCard title="FT %" value={(regularStats?.FT_PCT || homeStats?.FT_PCT) ? `${((regularStats?.FT_PCT || homeStats?.FT_PCT)! * 100).toFixed(1)}%` : 'N/A'} />
+                <StatsCard title="Games" value={(regularStats?.GP_X || homeStats?.GP_X)?.toString()} />
+                <StatsCard title="Minutes" value={(regularStats?.MIN_X || homeStats?.MIN_X)?.toFixed(1)} />
+                <StatsCard title="Steals" value={(regularStats?.steal || homeStats?.steal)?.toFixed(1)} />
+                <StatsCard title="Turnovers" value={(regularStats?.TOV || homeStats?.TOV)?.toFixed(1)} />
+                <StatsCard title="+/-" value={(regularStats?.PLUS_MINUS || homeStats?.PLUS_MINUS)?.toFixed(1)} />
               </div>
             ) : (
-              <Card className="p-6 text-center">
-                <p className="text-muted-foreground">Playoff verisi bulunamadı.</p>
-              </Card>
+              <p className="text-center text-muted-foreground py-8">No regular season stats available</p>
+            )}
+          </TabsContent>
+
+          <TabsContent value="home" className="mt-6">
+            {homeStats ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <StatsCard title="Points" value={homeStats.PTS?.toFixed(1)} icon={Target} color="blue" />
+                <StatsCard title="Rebounds" value={homeStats.REB?.toFixed(1)} icon={TrendingUp} color="green" />
+                <StatsCard title="Assists" value={homeStats.AST?.toFixed(1)} icon={Activity} color="purple" />
+                <StatsCard title="Efficiency" value={homeStats.efficiency?.toFixed(1)} icon={TrendingUp} color="orange" />
+                <StatsCard title="FG %" value={homeStats.FG_PCT ? `${(homeStats.FG_PCT * 100).toFixed(1)}%` : 'N/A'} />
+                <StatsCard title="3P %" value={homeStats.FG3_PCT ? `${(homeStats.FG3_PCT * 100).toFixed(1)}%` : 'N/A'} />
+                <StatsCard title="Games" value={homeStats.GP_X?.toString()} />
+                <StatsCard title="Minutes" value={homeStats.MIN_X?.toFixed(1)} />
+              </div>
+            ) : (
+              <p className="text-center text-muted-foreground py-8">No home stats available</p>
+            )}
+          </TabsContent>
+
+          <TabsContent value="away" className="mt-6">
+            {awayStats ? (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <StatsCard title="Points" value={awayStats.PTS?.toFixed(1)} icon={Target} color="blue" />
+                <StatsCard title="Rebounds" value={awayStats.REB?.toFixed(1)} icon={TrendingUp} color="green" />
+                <StatsCard title="Assists" value={awayStats.AST?.toFixed(1)} icon={Activity} color="purple" />
+                <StatsCard title="Efficiency" value={awayStats.efficiency?.toFixed(1)} icon={TrendingUp} color="orange" />
+                <StatsCard title="FG %" value={awayStats.FG_PCT ? `${(awayStats.FG_PCT * 100).toFixed(1)}%` : 'N/A'} />
+                <StatsCard title="3P %" value={awayStats.FG3_PCT ? `${(awayStats.FG3_PCT * 100).toFixed(1)}%` : 'N/A'} />
+                <StatsCard title="Games" value={awayStats.GP_X?.toString()} />
+                <StatsCard title="Minutes" value={awayStats.MIN_X?.toFixed(1)} />
+              </div>
+            ) : (
+              <p className="text-center text-muted-foreground py-8">No away stats available</p>
             )}
           </TabsContent>
         </Tabs>
-
-        <Card className="p-8 mt-8 animate-fade-in-up hover:shadow-2xl transition-all duration-300" style={{ animationDelay: "0.3s" }}>
-          <h3 className="text-2xl font-bold mb-6 text-center">Regular Season vs Playoffs</h3>
-          <PlayerComparisonChart data={seasonComparisonData} />
-        </Card>
       </div>
-    </main>
+
+      {/* Performance Radar Chart */}
+      {(regularStats || homeStats) && (
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Activity className="h-5 w-5 text-purple-600" />
+              Performance Overview
+            </CardTitle>
+            <CardDescription>Visual representation of player statistics</CardDescription>
+          </CardHeader>
+          <CardContent className="p-6">
+            <div className="w-full h-[400px] flex items-center justify-center">
+              <ResponsiveContainer width="100%" height="100%">
+                <RadarChart
+                  data={[
+                {
+                  stat: 'Points',
+                  value: Math.min(100, ((regularStats?.PTS || homeStats?.PTS || 0) / 35) * 100),
+                  fullMark: 100,
+                },
+                {
+                  stat: 'Assists',
+                  value: Math.min(100, ((regularStats?.AST || homeStats?.AST || 0) / 12) * 100),
+                  fullMark: 100,
+                },
+                {
+                  stat: 'Rebounds',
+                  value: Math.min(100, ((regularStats?.REB || homeStats?.REB || 0) / 15) * 100),
+                  fullMark: 100,
+                },
+                {
+                  stat: 'Efficiency',
+                  value: Math.min(100, ((regularStats?.efficiency || homeStats?.efficiency || 0) / 35) * 100),
+                  fullMark: 100,
+                },
+                {
+                  stat: 'FG%',
+                  value: ((regularStats?.FG_PCT || homeStats?.FG_PCT || 0) * 100),
+                  fullMark: 100,
+                },
+                {
+                  stat: '3P%',
+                  value: ((regularStats?.FG3_PCT || homeStats?.FG3_PCT || 0) * 100),
+                  fullMark: 100,
+                },
+              ]}>
+                <PolarGrid stroke="#e5e7eb" />
+                <PolarAngleAxis dataKey="stat" tick={{ fill: '#6b7280', fontSize: 12 }} />
+                <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fill: '#6b7280' }} />
+                <Radar name="Player Stats" dataKey="value" stroke="#8b5cf6" fill="#8b5cf6" fillOpacity={0.6} />
+                </RadarChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Playoff Stats */}
+      {playoffStats && (
+        <div>
+          <h2 className="mb-4 text-2xl font-bold flex items-center gap-2">
+            <TrendingUp className="h-6 w-6 text-yellow-600" />
+            Playoff Statistics
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatsCard title="Points" value={playoffStats.PTS?.toFixed(1)} icon={Target} color="blue" />
+            <StatsCard title="Rebounds" value={playoffStats.REB?.toFixed(1)} icon={TrendingUp} color="green" />
+            <StatsCard title="Assists" value={playoffStats.AST?.toFixed(1)} icon={Activity} color="purple" />
+            <StatsCard title="Efficiency" value={playoffStats.efficiency?.toFixed(1)} icon={TrendingUp} color="orange" />
+            <StatsCard title="FG %" value={playoffStats.FG_PCT ? `${(playoffStats.FG_PCT * 100).toFixed(1)}%` : 'N/A'} />
+            <StatsCard title="3P %" value={playoffStats.FG3_PCT ? `${(playoffStats.FG3_PCT * 100).toFixed(1)}%` : 'N/A'} />
+            <StatsCard title="FT %" value={playoffStats.FT_PCT ? `${(playoffStats.FT_PCT * 100).toFixed(1)}%` : 'N/A'} />
+            <StatsCard title="Games" value={playoffStats.GP_X?.toString()} />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+interface StatsCardProps {
+  title: string
+  value?: string
+  icon?: React.ComponentType<{ className?: string }>
+  color?: 'blue' | 'green' | 'purple' | 'orange'
+}
+
+function StatsCard({ title, value = 'N/A', icon: Icon, color }: StatsCardProps) {
+  const colorClasses = {
+    blue: 'text-blue-600',
+    green: 'text-green-600',
+    purple: 'text-purple-600',
+    orange: 'text-orange-600',
+  }
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+        {Icon && <Icon className={`h-4 w-4 ${color ? colorClasses[color] : 'text-muted-foreground'}`} />}
+      </CardHeader>
+      <CardContent>
+        <div className="text-3xl font-bold">{value}</div>
+      </CardContent>
+    </Card>
   )
 }
