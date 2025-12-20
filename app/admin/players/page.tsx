@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { usePlayers, useTeams } from "@/lib/api/hooks"
+import { usePlayers, usePlayerSearch, useTeams } from "@/lib/api/hooks"
+import type { Player } from "@/lib/api/types"
 import { playersApi } from "@/lib/api/api-client"
 import { mutate as globalMutate } from "swr"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -35,19 +36,27 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { User, Plus, Pencil, Trash2 } from "lucide-react"
+import { User, Plus, Pencil, Trash2, Search, ChevronLeft, ChevronRight } from "lucide-react"
 import { toast } from "sonner"
 import Image from "next/image"
 
 export default function AdminPlayersPage() {
-  const { data: playersData, mutate } = usePlayers({ per_page: 100 })
+  const [page, setPage] = useState(1)
+  const [search, setSearch] = useState("")
+  const { data: playersData, mutate, isLoading } = usePlayers({ page, per_page: 24 })
+  const { data: searchData, isLoading: searchLoading } = usePlayerSearch(search, { revalidateOnFocus: false })
   const { data: teamsData } = useTeams({ per_page: 100 })
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [editingPlayer, setEditingPlayer] = useState<any>(null)
   const [deletingPlayer, setDeletingPlayer] = useState<any>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const players = playersData?.data?.players || []
+  const isSearching = search.length >= 2
+  const players: Player[] = isSearching
+    ? (Array.isArray(searchData?.data) ? searchData.data : [])
+    : (playersData?.data?.players || [])
+  const totalResults = isSearching ? (searchData?.results || 0) : (playersData?.pagination?.total_items || 0)
+  const totalPages = isSearching ? 1 : (playersData?.pagination?.total_pages || 1)
   const teams = teamsData?.data?.teams || []
 
   const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -119,7 +128,9 @@ export default function AdminPlayersPage() {
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Manage Players</h1>
-          <p className="text-muted-foreground">Create, edit, and delete NBA players</p>
+          <p className="text-muted-foreground">
+            {totalResults} players total
+          </p>
         </div>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
@@ -186,6 +197,27 @@ export default function AdminPlayersPage() {
         </Dialog>
       </div>
 
+      {/* Search */}
+      <div className="mb-6">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search players by name (min 2 characters)..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value)
+              setPage(1)
+            }}
+            className="pl-9"
+          />
+        </div>
+        {isSearching && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            {searchLoading ? "Searching..." : `Found ${players.length} player${players.length !== 1 ? 's' : ''}`}
+          </p>
+        )}
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {players.map((player) => (
           <Card key={player.playerID}>
@@ -228,6 +260,55 @@ export default function AdminPlayersPage() {
           </Card>
         ))}
       </div>
+
+      {/* Pagination */}
+      {!isSearching && totalPages > 1 && (
+        <div className="mt-8 flex items-center justify-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(p => Math.max(1, p - 1))}
+            disabled={page === 1}
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Previous
+          </Button>
+          <div className="flex items-center gap-1">
+            {[...Array(Math.min(5, totalPages))].map((_, i) => {
+              let pageNum: number
+              if (totalPages <= 5) {
+                pageNum = i + 1
+              } else if (page <= 3) {
+                pageNum = i + 1
+              } else if (page >= totalPages - 2) {
+                pageNum = totalPages - 4 + i
+              } else {
+                pageNum = page - 2 + i
+              }
+              return (
+                <Button
+                  key={i}
+                  variant={page === pageNum ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setPage(pageNum)}
+                  className="min-w-[2.5rem]"
+                >
+                  {pageNum}
+                </Button>
+              )
+            })}
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            disabled={page === totalPages}
+          >
+            Next
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
 
       {/* Edit Dialog */}
       <Dialog open={!!editingPlayer} onOpenChange={(open) => !open && setEditingPlayer(null)}>

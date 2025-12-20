@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useFixtures, useArenas } from "@/lib/api/hooks"
+import type { Fixture } from "@/lib/api/types"
 import { fixturesApi } from "@/lib/api/api-client"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -34,18 +35,21 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { Calendar, Plus, Pencil, Trash2 } from "lucide-react"
+import { Calendar, Plus, Pencil, Trash2, ChevronLeft, ChevronRight } from "lucide-react"
 import { toast } from "sonner"
 
 export default function AdminFixturesPage() {
-  const { data: fixturesData, mutate } = useFixtures({ per_page: 100 })
+  const [page, setPage] = useState(1)
+  const { data: fixturesData, mutate } = useFixtures({ page, per_page: 24 })
   const { data: arenasData } = useArenas()
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [editingFixture, setEditingFixture] = useState<any>(null)
   const [deletingFixture, setDeletingFixture] = useState<any>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const fixtures = fixturesData?.data?.fixtures || []
+  const fixtures: Fixture[] = fixturesData?.data?.fixtures || []
+  const totalResults = fixturesData?.pagination?.total_items || 0
+  const totalPages = fixturesData?.pagination?.total_pages || 1
   const arenas = arenasData?.data?.arenas || []
 
   const handleCreate = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -120,7 +124,7 @@ export default function AdminFixturesPage() {
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Manage Fixtures</h1>
-          <p className="text-muted-foreground">Create, edit, and delete NBA fixtures</p>
+          <p className="text-muted-foreground">{totalResults} fixtures total</p>
         </div>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
@@ -232,6 +236,55 @@ export default function AdminFixturesPage() {
           </Card>
         ))}
       </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="mt-8 flex items-center justify-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(p => Math.max(1, p - 1))}
+            disabled={page === 1}
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Previous
+          </Button>
+          <div className="flex items-center gap-1">
+            {[...Array(Math.min(5, totalPages))].map((_, i) => {
+              let pageNum: number
+              if (totalPages <= 5) {
+                pageNum = i + 1
+              } else if (page <= 3) {
+                pageNum = i + 1
+              } else if (page >= totalPages - 2) {
+                pageNum = totalPages - 4 + i
+              } else {
+                pageNum = page - 2 + i
+              }
+              return (
+                <Button
+                  key={i}
+                  variant={page === pageNum ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => setPage(pageNum)}
+                  className="min-w-[2.5rem]"
+                >
+                  {pageNum}
+                </Button>
+              )
+            })}
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+            disabled={page === totalPages}
+          >
+            Next
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
 
       {/* Edit Dialog */}
       <Dialog open={!!editingFixture} onOpenChange={(open) => !open && setEditingFixture(null)}>

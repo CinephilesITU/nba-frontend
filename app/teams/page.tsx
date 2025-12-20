@@ -1,19 +1,33 @@
 "use client"
 
-import { useState } from "react"
-import { useTeams } from "@/lib/api/hooks"
+import { useState, useMemo } from "react"
+import { useTeams, useArenas } from "@/lib/api/hooks"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Shield, Trophy } from "lucide-react"
+import { Shield, Trophy, MapPin } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
 
 export default function TeamsPage() {
   const [conference, setConference] = useState<string | undefined>(undefined)
   const { data: teams, isLoading } = useTeams({ conference, per_page: 50 })
+  const { data: arenasData } = useArenas()
 
   const allTeams = teams?.data?.teams || []
+  const arenas = arenasData?.data?.arenas || []
+
+  // Create a map of teamID to arena name
+  const teamArenaMap = useMemo(() => {
+    const map: Record<number, string> = {}
+    arenas.forEach(arena => {
+      if (arena.teamID && arena.arena) {
+        map[arena.teamID] = arena.arena
+      }
+    })
+    return map
+  }, [arenas])
+
   const eastTeams = allTeams.filter(t => t.conference === 'East')
   const westTeams = allTeams.filter(t => t.conference === 'West')
 
@@ -77,6 +91,12 @@ export default function TeamsPage() {
                           <div className="text-center">
                             <h3 className="font-semibold">{team.teamName}</h3>
                             <p className="text-sm text-muted-foreground">{team.teamAbbreviation}</p>
+                            {teamArenaMap[team.teamID] && (
+                              <p className="mt-2 text-xs text-muted-foreground flex items-center justify-center gap-1">
+                                <MapPin className="h-3 w-3" />
+                                {teamArenaMap[team.teamID]}
+                              </p>
+                            )}
                           </div>
                         </CardContent>
                       </Card>
@@ -93,7 +113,7 @@ export default function TeamsPage() {
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {westTeams.map((team) => (
                     <Link key={team.teamID} href={`/team/${team.teamID}`}>
-                      <Card className="group transition-all hover:shadow-lg hover:scale-105">
+                      <Card className="group transition-colors hover:bg-muted">
                         <CardContent className="p-6">
                           <div className="mb-4 flex items-center justify-center">
                             {team.logoUrl ? (
@@ -102,7 +122,7 @@ export default function TeamsPage() {
                                   src={team.logoUrl}
                                   alt={team.teamName}
                                   fill
-                                  className="object-contain transition-transform group-hover:scale-110"
+                                  className="object-contain"
                                 />
                               </div>
                             ) : (
@@ -114,6 +134,12 @@ export default function TeamsPage() {
                           <div className="text-center">
                             <h3 className="font-semibold">{team.teamName}</h3>
                             <p className="text-sm text-muted-foreground">{team.teamAbbreviation}</p>
+                            {teamArenaMap[team.teamID] && (
+                              <p className="mt-2 text-xs text-muted-foreground flex items-center justify-center gap-1">
+                                <MapPin className="h-3 w-3" />
+                                {teamArenaMap[team.teamID]}
+                              </p>
+                            )}
                           </div>
                         </CardContent>
                       </Card>
