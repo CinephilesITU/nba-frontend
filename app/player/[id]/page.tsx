@@ -1,7 +1,7 @@
 "use client"
 
 import { use } from "react"
-import { usePlayer } from "@/lib/api/hooks"
+import { usePlayer, useTeam } from "@/lib/api/hooks"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -26,6 +26,10 @@ export default function PlayerDetailPage({ params }: { params: Promise<{ id: str
   const awayStats = awayData?.data?.player?.stats
   const playoffStats = playoffData?.data?.player?.stats
   const regularStats = basicData?.data?.player?.stats
+
+  // Fetch current team info based on player's teamID
+  const { data: teamData } = useTeam(player?.teamID || null)
+  const currentTeam = teamData?.data?.team
 
   const isLoading = basicLoading && homeLoading && awayLoading && playoffLoading
 
@@ -80,10 +84,10 @@ export default function PlayerDetailPage({ params }: { params: Promise<{ id: str
           <h1 className="mb-2 text-4xl font-bold text-white">{player.playerName}</h1>
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
             <Badge variant="outline" className="text-base border-white text-white hover:bg-white/20">{player.position}</Badge>
-            {(homeStats?.teamName || regularStats?.teamName) && (
+            {currentTeam && (
               <Link href={`/team/${player.teamID}`}>
                 <Badge className="text-base cursor-pointer bg-white text-blue-700 hover:bg-white/90">
-                  {homeStats?.teamName || regularStats?.teamName}
+                  {currentTeam.teamName}
                 </Badge>
               </Link>
             )}

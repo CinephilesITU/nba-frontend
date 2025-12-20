@@ -24,30 +24,62 @@ export default function HomePage() {
   return (
     <div className="flex flex-col">
       {/* Hero Section */}
-      <section className="relative w-full border-b bg-gradient-to-br from-blue-600 via-purple-600 to-indigo-700 py-20 text-white">
-        <div className="container">
+      <section className="relative w-full border-b overflow-hidden py-24">
+        {/* Basketball Court Background */}
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+          {/* Animated Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-r from-orange-600/20 via-red-600/20 to-orange-600/20 animate-pulse"></div>
+
+          {/* Court Pattern */}
+          <div className="absolute inset-0 opacity-10">
+            <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <pattern id="court-grid" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
+                  <path d="M 100 0 L 0 0 0 100" fill="none" stroke="white" strokeWidth="1"/>
+                </pattern>
+              </defs>
+              <rect width="100%" height="100%" fill="url(#court-grid)"/>
+              <circle cx="50%" cy="50%" r="100" fill="none" stroke="white" strokeWidth="2" opacity="0.3"/>
+              <circle cx="50%" cy="50%" r="200" fill="none" stroke="white" strokeWidth="2" opacity="0.2"/>
+            </svg>
+          </div>
+
+          {/* Floating Stats Numbers */}
+          <div className="absolute inset-0 overflow-hidden">
+            <div className="absolute top-20 left-10 text-6xl font-bold text-white/5 animate-float">23</div>
+            <div className="absolute top-40 right-20 text-8xl font-bold text-white/5 animate-float-delayed">NBA</div>
+            <div className="absolute bottom-32 left-1/4 text-5xl font-bold text-white/5 animate-float">2024</div>
+            <div className="absolute bottom-20 right-1/3 text-7xl font-bold text-white/5 animate-float-delayed">🏀</div>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="container relative z-10">
           <div className="mx-auto max-w-3xl text-center">
-            <h1 className="mb-6 text-5xl font-bold tracking-tight sm:text-6xl">
-              NBA Stats Hub
-            </h1>
-            <p className="mb-8 text-xl text-blue-100">
+            <div className="mb-6 inline-block animate-fade-in">
+              <div className="text-orange-500 text-sm font-semibold tracking-wider uppercase mb-2">Welcome to</div>
+              <h1 className="text-5xl font-bold tracking-tight sm:text-6xl lg:text-7xl text-white">
+                NBA Stats Hub
+              </h1>
+            </div>
+            <p className="mb-8 text-xl text-slate-300 animate-fade-in-delayed">
               Complete NBA statistics, player analytics, team standings, and live game schedules
             </p>
-            <div className="flex flex-wrap justify-center gap-4">
+            <div className="flex flex-wrap justify-center gap-4 animate-fade-in-delayed">
               <Link href="/teams">
-                <Button size="lg" variant="secondary" className="gap-2">
+                <Button size="lg" className="gap-2 bg-orange-600 hover:bg-orange-700 text-white shadow-lg">
                   <Trophy className="h-5 w-5" />
                   Browse Teams
                 </Button>
               </Link>
               <Link href="/players">
-                <Button size="lg" variant="outline" className="gap-2 bg-white/10 text-white hover:bg-white/20">
+                <Button size="lg" variant="outline" className="gap-2 border-slate-600 text-white hover:bg-slate-800">
                   <Users className="h-5 w-5" />
                   View Players
                 </Button>
               </Link>
               <Link href="/stats">
-                <Button size="lg" variant="outline" className="gap-2 bg-white/10 text-white hover:bg-white/20">
+                <Button size="lg" variant="outline" className="gap-2 border-slate-600 text-white hover:bg-slate-800">
                   <TrendingUp className="h-5 w-5" />
                   League Leaders
                 </Button>
@@ -55,6 +87,34 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+
+        <style jsx>{`
+          @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+          }
+          @keyframes float-delayed {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(5deg); }
+          }
+          @keyframes fade-in {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+          }
+          .animate-float {
+            animation: float 6s ease-in-out infinite;
+          }
+          .animate-float-delayed {
+            animation: float-delayed 8s ease-in-out infinite;
+          }
+          .animate-fade-in {
+            animation: fade-in 0.8s ease-out forwards;
+          }
+          .animate-fade-in-delayed {
+            animation: fade-in 1s ease-out 0.3s forwards;
+            opacity: 0;
+          }
+        `}</style>
       </section>
 
       {/* Main Content */}
@@ -66,7 +126,7 @@ export default function HomePage() {
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5 text-blue-600" />
+                    <TrendingUp className="h-5 w-5 text-slate-600" />
                     League Leaders
                   </CardTitle>
                   <CardDescription>Top performers this season</CardDescription>
@@ -91,7 +151,7 @@ export default function HomePage() {
                     <Link key={leader.playerID} href={`/player/${leader.playerID}`}>
                       <div className="flex items-center justify-between rounded-lg border p-3 transition-colors hover:bg-muted">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-600">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">
                             {index + 1}
                           </div>
                           <div>
@@ -112,7 +172,7 @@ export default function HomePage() {
                     <Link key={leader.playerID} href={`/player/${leader.playerID}`}>
                       <div className="flex items-center justify-between rounded-lg border p-3 transition-colors hover:bg-muted">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-green-100 text-sm font-bold text-green-600">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">
                             {index + 1}
                           </div>
                           <div>
@@ -133,7 +193,7 @@ export default function HomePage() {
                     <Link key={leader.playerID} href={`/player/${leader.playerID}`}>
                       <div className="flex items-center justify-between rounded-lg border p-3 transition-colors hover:bg-muted">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-100 text-sm font-bold text-purple-600">
+                          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-700">
                             {index + 1}
                           </div>
                           <div>
@@ -159,7 +219,7 @@ export default function HomePage() {
               <div className="flex items-center justify-between">
                 <div>
                   <CardTitle className="flex items-center gap-2">
-                    <Trophy className="h-5 w-5 text-yellow-600" />
+                    <Trophy className="h-5 w-5 text-slate-600" />
                     Standings
                   </CardTitle>
                   <CardDescription>Conference rankings</CardDescription>

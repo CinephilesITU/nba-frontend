@@ -12,7 +12,7 @@ import type {
   FixtureDetailResponse,
   LeadersResponse,
   ComparisonResponse,
-  AdminDashboardResponse,
+  AdminDashboardStats,
   CreatePlayerDTO,
   UpdatePlayerDTO,
   CreateTeamDTO,
@@ -149,13 +149,14 @@ export const teamsApi = {
   },
 
   /**
-   * Get team standings (Note: Backend doesn't have a dedicated standings endpoint.
-   * Use getAll() to fetch teams, then fetch individual team details with stats to build standings)
+   * Get team standings
    */
   getStandings: async (params?: { conference?: string; season?: string }) => {
-    // This endpoint doesn't exist in the backend - kept for backwards compatibility
-    // Use getAll() and then fetch individual team stats instead
-    throw new Error('Standings endpoint not available. Use getAll() and individual team stats.')
+    const query = params ? buildQueryString(params) : ''
+    const response = await apiFetch<ApiResponse<StandingsResponse>>(
+      `${API_BASE_URL}/api/v1/teams/standings${query}`
+    )
+    return response
   },
 
   /**
@@ -394,7 +395,7 @@ export const adminApi = {
    * Get admin dashboard statistics
    */
   getDashboard: async () => {
-    const response = await apiFetch<ApiResponse<AdminDashboardResponse>>(
+    const response = await apiFetch<ApiResponse<AdminDashboardStats>>(
       `${API_BASE_URL}/api/v1/admin/dashboard`
     )
     return response

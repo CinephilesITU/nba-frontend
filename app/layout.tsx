@@ -24,7 +24,9 @@ export default function RootLayout({
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body className={`${geistSans.className} font-sans antialiased min-h-screen bg-background`}>
         <SiteHeader />
-        {children}
+        <main className="px-4 sm:px-6 lg:px-8">
+          {children}
+        </main>
         <Toaster position="top-right" richColors />
         <Analytics />
       </body>

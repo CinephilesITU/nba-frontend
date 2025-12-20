@@ -9,11 +9,34 @@ import Link from "next/link"
 import Image from "next/image"
 
 export default function StandingsPage() {
-  const { data: standingsData, isLoading } = useStandings()
+  const { data: standingsData, isLoading, error } = useStandings()
 
   const standings = standingsData?.data?.standings || []
-  const eastStandings = standings.filter(t => t.conference === 'East')
-  const westStandings = standings.filter(t => t.conference === 'West')
+  const eastStandings = standings.filter(t => t.conference === 'East').sort((a, b) => (a.winRank || 999) - (b.winRank || 999))
+  const westStandings = standings.filter(t => t.conference === 'West').sort((a, b) => (a.winRank || 999) - (b.winRank || 999))
+
+  if (isLoading) {
+    return (
+      <div className="container py-10">
+        <div className="animate-pulse space-y-8">
+          <div className="h-20 bg-muted rounded" />
+          <div className="h-96 bg-muted rounded" />
+          <div className="h-96 bg-muted rounded" />
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="container py-10">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold mb-4">Error Loading Standings</h1>
+          <p className="text-muted-foreground">{error.message || 'Failed to load standings data'}</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="container py-10">

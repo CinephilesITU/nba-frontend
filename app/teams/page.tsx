@@ -50,13 +50,13 @@ export default function TeamsPage() {
             <>
               <div>
                 <h2 className="mb-4 flex items-center gap-2 text-2xl font-semibold">
-                  <Trophy className="h-6 w-6 text-blue-600" />
+                  <Trophy className="h-6 w-6 text-slate-600" />
                   Eastern Conference
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {eastTeams.map((team) => (
                     <Link key={team.teamID} href={`/team/${team.teamID}`}>
-                      <Card className="group transition-all hover:shadow-lg hover:scale-105">
+                      <Card className="group transition-colors hover:bg-muted">
                         <CardContent className="p-6">
                           <div className="mb-4 flex items-center justify-center">
                             {team.logoUrl ? (
@@ -65,7 +65,7 @@ export default function TeamsPage() {
                                   src={team.logoUrl}
                                   alt={team.teamName}
                                   fill
-                                  className="object-contain transition-transform group-hover:scale-110"
+                                  className="object-contain"
                                 />
                               </div>
                             ) : (

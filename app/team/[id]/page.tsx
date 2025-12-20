@@ -40,19 +40,19 @@ export default function TeamDetailPage({ params }: { params: Promise<{ id: strin
 
   return (
     <div className="container py-10">
-      <div className="mb-8 flex items-center gap-6 rounded-lg border bg-gradient-to-r from-blue-50 to-purple-50 p-8">
+      <div className="mb-8 flex items-center gap-6 rounded-lg border bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-700 p-8 text-white shadow-xl">
         {team.logoUrl ? (
           <div className="relative h-32 w-32 flex-shrink-0">
             <Image src={team.logoUrl} alt={team.teamName} fill className="object-contain" />
           </div>
         ) : (
-          <Shield className="h-32 w-32 text-muted-foreground" />
+          <Shield className="h-32 w-32 text-white" />
         )}
         <div className="flex-1">
-          <h1 className="mb-2 text-4xl font-bold">{team.teamName}</h1>
+          <h1 className="mb-2 text-4xl font-bold text-white">{team.teamName}</h1>
           <div className="flex items-center gap-4">
-            <Badge variant="outline" className="text-base">{team.teamAbbreviation}</Badge>
-            <Badge className="text-base">{team.conference} Conference</Badge>
+            <Badge variant="outline" className="text-base border-white text-white hover:bg-white/20">{team.teamAbbreviation}</Badge>
+            <Badge className="text-base bg-white text-blue-700 hover:bg-white/90">{team.conference} Conference</Badge>
           </div>
         </div>
       </div>

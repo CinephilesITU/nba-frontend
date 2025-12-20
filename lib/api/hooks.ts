@@ -23,7 +23,7 @@ import type {
   FixtureDetailResponse,
   LeadersResponse,
   ComparisonResponse,
-  AdminDashboardResponse,
+  AdminDashboardStats,
 } from "./types"
 
 // ==========================================
@@ -220,9 +220,9 @@ export function useTeamComparison(
 // ==========================================
 
 export function useAdminDashboard(
-  config?: SWRConfiguration<ApiResponse<AdminDashboardResponse>>
+  config?: SWRConfiguration<ApiResponse<AdminDashboardStats>>
 ) {
-  return useSWR<ApiResponse<AdminDashboardResponse>>(
+  return useSWR<ApiResponse<AdminDashboardStats>>(
     'admin-dashboard',
     () => adminApi.getDashboard(),
     config

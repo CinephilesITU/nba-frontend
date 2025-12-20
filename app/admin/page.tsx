@@ -1,6 +1,6 @@
 "use client"
 
-import { useAdminDashboard, useTeams, usePlayers, useFixtures } from "@/lib/api/hooks"
+import { useAdminDashboard } from "@/lib/api/hooks"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Shield, Users, Calendar, MapPin, Database, TrendingUp, Plus } from "lucide-react"
@@ -8,11 +8,8 @@ import Link from "next/link"
 
 export default function AdminDashboardPage() {
   const { data: dashboardData } = useAdminDashboard()
-  const { data: teamsData } = useTeams({ per_page: 5 })
-  const { data: playersData } = usePlayers({ per_page: 5 })
-  const { data: fixturesData } = useFixtures({ per_page: 5 })
 
-  const stats = dashboardData?.data?.data
+  const stats = dashboardData?.data
 
   return (
     <div className="container py-10">
@@ -153,62 +150,6 @@ export default function AdminDashboardPage() {
         </Link>
       </div>
 
-      {/* Recent Activity */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Recent Teams</CardTitle>
-              <Link href="/admin/teams">
-                <Button variant="outline" size="sm">View All</Button>
-              </Link>
-            </div>
-            <CardDescription>Latest team entries</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {teamsData?.data?.teams.slice(0, 5).map((team) => (
-                <div key={team.teamID} className="flex items-center justify-between rounded-lg border p-3">
-                  <div>
-                    <p className="font-medium">{team.teamName}</p>
-                    <p className="text-sm text-muted-foreground">{team.conference} Conference</p>
-                  </div>
-                  <Link href={`/admin/teams/${team.teamID}`}>
-                    <Button variant="ghost" size="sm">Edit</Button>
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle>Recent Players</CardTitle>
-              <Link href="/admin/players">
-                <Button variant="outline" size="sm">View All</Button>
-              </Link>
-            </div>
-            <CardDescription>Latest player entries</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {playersData?.data?.players.slice(0, 5).map((player) => (
-                <div key={player.playerID} className="flex items-center justify-between rounded-lg border p-3">
-                  <div>
-                    <p className="font-medium">{player.playerName}</p>
-                    <p className="text-sm text-muted-foreground">{player.position}</p>
-                  </div>
-                  <Link href={`/admin/players/${player.playerID}`}>
-                    <Button variant="ghost" size="sm">Edit</Button>
-                  </Link>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
     </div>
   )
 }
